@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Trading News Overlay</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* Countdown Bar */
+        .countdown-bar {
+            background: #1a1a1a;
+            padding: 10px;
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            border-bottom: 2px solid #333;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .countdown-bar::-webkit-scrollbar {
+            height: 3px;
+        }
+
+        .countdown-bar::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 2px;
+        }
+
+        .countdown-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: #222;
+            border-radius: 5px;
+            white-space: nowrap;
+            font-size: 13px;
+            border-left: 3px solid #ffd700;
+            min-width: fit-content;
+        }
+
+        .countdown-item.urgent {
+            border-left-color: #ff3838;
+            background: #2a1515;
+            animation: pulseUrgent 2s infinite;
+        }
+
+        @keyframes pulseUrgent {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .event-name {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        .timer {
+            color: #ffd700;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .timer.urgent {
+            color: #ff3838;
+        }
+
+        /* YouTube Section */
+        .youtube-section {
+            padding: 12px;
+        }
+
+        .youtube-button-container {
+            background: #1a1a1a;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #ff0000;
+        }
+
+        .youtube-button {
+            display: flex;
+            align-items: center;
+            padding: 20px 16px;
+            text-decoration: none;
+            color: #fff;
+            gap: 15px;
+            background: linear-gradient(135deg, #1a1a1a, #2a1a1a);
+            transition: all 0.3s;
+        }
+
+        .youtube-button:active {
+            background: #2a2a2a;
+            transform: scale(0.98);
+        }
+
+        .youtube-icon {
+            font-size: 32px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .youtube-text {
+            flex: 1;
+        }
+
+        .youtube-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ff0000;
+            margin-bottom: 4px;
+        }
+
+        .youtube-subtitle {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .youtube-arrow {
+            font-size: 24px;
+            color: #ff0000;
+        }
+
+        /* Live Data Bar */
+        .live-data-bar {
+            background: #1a1a1a;
+            padding: 15px;
+            margin: 0 12px 12px 12px;
+            border-radius: 5px;
+            border: 2px solid #333;
+        }
+
+        .live-event-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #00d4ff;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .live-data-row {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+        }
+
+        .live-data-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        .live-label {
+            font-size: 10px;
+            color: #888;
+            margin-bottom: 6px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .live-value {
+            font-size: 18px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .live-value.actual {
+            color: #00ff88;
+            animation: fadeIn 0.5s ease-in;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .live-value.forecast {
+            color: #ffa500;
+        }
+
+        .live-value.previous {
+            color: #666;
+        }
+
+        .triangle-up {
+            color: #00ff88;
+            font-size: 14px;
+        }
+
+        .triangle-down {
+            color: #ff3838;
+            font-size: 14px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(1.2); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Data Table */
+        .data-section {
+            padding: 0 12px 12px 12px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1a1a1a;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .data-table th {
+            background: #222;
+            padding: 12px 8px;
+            text-align: left;
+            font-size: 11px;
+            color: #888;
+            border-bottom: 2px solid #333;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #222;
+            font-size: 13px;
+        }
+
+        .data-table tbody tr:hover {
+            background: #222;
+        }
+
+        .data-table tbody tr:active {
+            background: #2a2a2a;
+        }
+
+        .actual {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .forecast {
+            color: #ffa500;
+        }
+
+        .previous {
+            color: #666;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .countdown-item {
+                font-size: 12px;
+                padding: 5px 10px;
+                gap: 6px;
+            }
+
+            .timer {
+                font-size: 13px;
+            }
+
+            .live-value {
+                font-size: 16px;
+            }
+
+            .live-label {
+                font-size: 9px;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: 10px 6px;
+                font-size: 12px;
+            }
+
+            .data-table th {
+                font-size: 10px;
+            }
+        }
+
+        /* PWA Loading */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        .loading.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #333;
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Countdown Bar -->
+    <div class="countdown-bar" id="countdownBar">
+        <!-- Countdown items will be inserted here -->
+    </div>
+
+    <!-- YouTube Bloomberg Live -->
+    <div class="youtube-section">
+        <div class="youtube-button-container">
+            <a href="https://www.youtube.com/live/iEpJwprxDdk" target="_blank" class="youtube-button">
+                <div class="youtube-icon">📺</div>
+                <div class="youtube-text">
+                    <div class="youtube-title">BLOOMBERG TV LIVE</div>
+                    <div class="youtube-subtitle">Tap to watch • Opens in YouTube app</div>
+                </div>
+                <div class="youtube-arrow">▶</div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Live Data Bar -->
+    <div class="live-data-bar">
+        <div class="live-event-name" id="liveEventName">🇺🇸 NFP (Non-Farm Payrolls)</div>
+        <div class="live-data-row">
+            <div class="live-data-item">
+                <div class="live-label">ACTUAL</div>
+                <div class="live-value actual" id="liveActual">--</div>
+            </div>
+            <div class="live-data-item">
+                <div class="live-label">FORECAST</div>
+                <div class="live-value forecast" id="liveForecast">220K</div>
+            </div>
+            <div class="live-data-item">
+                <div class="live-label">PREVIOUS</div>
+                <div class="live-value previous" id="livePrevious">215K</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Economic Data Table -->
+    <div class="data-section">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>TIME</th>
+                    <th>EVENT</th>
+                    <th>ACTUAL</th>
+                    <th>FORECAST</th>
+                    <th>PREVIOUS</th>
+                </tr>
+            </thead>
+            <tbody id="dataTable">
+                <!-- Data will be inserted here -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Hide loading screen after page loads
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('hide');
+            }, 500);
+        });
+
+        // Upcoming news events
+        const upcomingNews = [
+            {
+                event: "NFP",
+                time: new Date(Date.now() + 30 * 60 * 1000), // 30 min
+                country: "🇺🇸"
+            },
+            {
+                event: "CPI",
+                time: new Date(Date.now() + 1 * 60 * 60 * 1000), // 1 hour
+                country: "🇺🇸"
+            },
+            {
+                event: "FOMC",
+                time: new Date(Date.now() + 2 * 60 * 60 * 1000), // 2 hours
+                country: "🇺🇸"
+            },
+            {
+                event: "GDP",
+                time: new Date(Date.now() + 3 * 60 * 60 * 1000), // 3 hours
+                country: "🇬🇧"
+            },
+            {
+                event: "PMI",
+                time: new Date(Date.now() + 4 * 60 * 60 * 1000), // 4 hours
+                country: "🇪🇺"
+            },
+            {
+                event: "PPI",
+                time: new Date(Date.now() + 5 * 60 * 60 * 1000), // 5 hours
+                country: "🇯🇵"
+            }
+        ];
+
+        // Economic data
+        const economicData = [
+            {
+                time: "08:30",
+                event: "🇺🇸 Initial Jobless Claims",
+                actual: "210K",
+                forecast: "220K",
+                previous: "215K"
+            },
+            {
+                time: "10:00",
+                event: "🇪🇺 Consumer Confidence",
+                actual: "-15.5",
+                forecast: "-14.0",
+                previous: "-16.1"
+            },
+            {
+                time: "14:30",
+                event: "🇺🇸 Core PCE Price Index",
+                actual: "2.8%",
+                forecast: "2.9%",
+                previous: "2.9%"
+            },
+            {
+                time: "09:00",
+                event: "🇬🇧 Manufacturing PMI",
+                actual: "47.2",
+                forecast: "46.5",
+                previous: "46.4"
+            },
+            {
+                time: "13:00",
+                event: "🇨🇦 Retail Sales",
+                actual: "0.4%",
+                forecast: "0.3%",
+                previous: "0.6%"
+            },
+            {
+                time: "15:00",
+                event: "🇺🇸 ISM Manufacturing",
+                actual: "48.7",
+                forecast: "49.0",
+                previous: "48.4"
+            }
+        ];
+
+        function updateCountdown() {
+            const bar = document.getElementById('countdownBar');
+            bar.innerHTML = '';
+
+            upcomingNews.forEach(news => {
+                const now = new Date();
+                const diff = news.time - now;
+                
+                if (diff > 0) {
+                    const hours = Math.floor(diff / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                    const isUrgent = diff < 15 * 60 * 1000;
+
+                    const item = document.createElement('div');
+                    item.className = `countdown-item ${isUrgent ? 'urgent' : ''}`;
+                    
+                    item.innerHTML = `
+                        <span class="event-name">${news.country} ${news.event}</span>
+                        <span class="timer ${isUrgent ? 'urgent' : ''}">
+                            ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}
+                        </span>
+                    `;
+                    
+                    bar.appendChild(item);
+                }
+            });
+        }
+
+        function loadData() {
+            const tbody = document.getElementById('dataTable');
+            tbody.innerHTML = '';
+
+            economicData.forEach(data => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${data.time}</td>
+                    <td>${data.event}</td>
+                    <td class="actual">${data.actual}</td>
+                    <td class="forecast">${data.forecast}</td>
+                    <td class="previous">${data.previous}</td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Initialize
+        updateCountdown();
+        loadData();
+
+        // Update every second
+        setInterval(updateCountdown, 1000);
+
+        // Simulate auto-update ACTUAL value
+        let actualUpdated = false;
+        
+        setInterval(() => {
+            const nextEvent = upcomingNews[0];
+            if (nextEvent) {
+                const diff = nextEvent.time - new Date();
+                
+                if (diff <= 0 && !actualUpdated) {
+                    const actualValues = [
+                        { value: '210K', better: true },
+                        { value: '225K', better: true },
+                        { value: '215K', better: false },
+                        { value: '230K', better: true }
+                    ];
+                    
+                    const randomData = actualValues[Math.floor(Math.random() * actualValues.length)];
+                    const triangle = randomData.better 
+                        ? '<span class="triangle-up">▲</span>' 
+                        : '<span class="triangle-down">▼</span>';
+                    
+                    document.getElementById('liveActual').innerHTML = triangle + ' ' + randomData.value;
+                    actualUpdated = true;
+                    
+                    setTimeout(() => {
+                        actualUpdated = false;
+                        document.getElementById('liveActual').textContent = '--';
+                    }, 10000);
+                }
+            }
+        }, 1000);
+
+        // Prevent pull-to-refresh on mobile
+        document.body.addEventListener('touchmove', function(e) {
+            if (document.body.scrollTop === 0) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
